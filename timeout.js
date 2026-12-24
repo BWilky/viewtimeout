@@ -157,14 +157,18 @@ class ViewTimeout {
     }
 
     // User Whitelist Check (by user name or user id)
-    if (Array.isArray(config.users) && config.users.length) {
+    const allowedUsers = this.parseUsers(config, llConfig);
+    if (!allowedUsers) {
+      this.log(`Not active on /${panelUrl}: the users setting is invalid`);
+      return;
+    }
+    if (allowedUsers.length) {
       const user = this.ha?.hass?.user;
       if (!user) {
         // User not loaded yet, try again on the next loop
         this.activeConfig = null;
         return;
       }
-      const allowedUsers = config.users.map((u) => String(u).toLowerCase());
       if (!allowedUsers.includes(user.name?.toLowerCase()) && !allowedUsers.includes(user.id)) {
         this.log(`Not active on /${panelUrl}: user "${user.name}" is not in the users list`);
         return;
@@ -202,6 +206,37 @@ class ViewTimeout {
     this.log(
       `Active on /${panelUrl} (Timeout: ${this.timeoutDuration}ms, default view: ${this.homeView ?? "none"})`
     );
+  }
+
+  // Returns the allowed users in lower case, an empty list when everyone is
+  // allowed, or null when `users` can't be understood. In that case the timeout
+  // stays off: ignoring the setting would apply the timeout to every user.
+  parseUsers(config, llConfig) {
+    const example = 'Use a list of user names or ids directly under "view_timeout:", e.g. users: ["My Username"]';
+
+    const users = config.users;
+    if (users === undefined) {
+      // Wrong indentation puts `users` in one of the neighbouring sections.
+      // Under `views` a plain value is fine: that's a view with the path "users".
+      let misplaced = null;
+      if (config.reset?.users) misplaced = 'under "reset:"';
+      else if (config.views?.users && typeof config.views.users === "object") misplaced = 'under "views:"';
+      else if (llConfig.users) misplaced = "at the top level of the dashboard config";
+      if (misplaced) {
+        this.log(`"users:" was found ${misplaced} instead of "view_timeout:". ${example}`, true);
+        return null;
+      }
+      return [];
+    }
+    if (users === null || users === "") return [];
+
+    // A single user doesn't have to be written as a list
+    const list = Array.isArray(users) ? users : [users];
+    if (!list.every((u) => typeof u === "string" || typeof u === "number")) {
+      this.log(`"users:" is not a list of names or ids. ${example}`, true);
+      return null;
+    }
+    return list.map((u) => String(u).toLowerCase());
   }
 
   viewName(value) {

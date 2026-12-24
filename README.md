@@ -69,7 +69,7 @@ Add the config to every dashboard that should time out. Each dashboard uses its 
 |`reset:` | Object |  | gives access to activation choices
 |`reset.mouse_move` | Boolean | false | resets the timeout when moving the mouse (or dragging on a touch screen)
 |`reset.mouse_click` | Boolean | true | resets the timeout on clicks, taps, key presses and scrolling
-|`users:` | Array |  | enable only for certain users, by user name or user id (otherwise leave blank)
+|`users:` | Array |  | enable only for certain users, by user name (the display name in Home Assistant, not the login) or user id. Leave blank for all users. If it can't be read, the timeout stays off and an error is logged.
 |`views:` | Object |  | choose view redirection or disable their redirection (with "false")
 |`close_dialogs:` | Boolean | true | close open dialogs (e.g. the more-info window of an entity) on timeout. On the default view, open dialogs are closed after the timeout too.
 |`respect_visibility:` | Boolean | false | don't redirect to a view that is hidden from the current user (the view's `visible:` setting)
@@ -138,6 +138,8 @@ Open the browser console (F12, or remote debugging for a tablet / the companion 
 * `View(s) not found on /<dashboard>: ...` - `default:` or a name under `views:` doesn't match any view.
   The message lists the view paths that exist.
 * `Not active on /<dashboard>: user "..." is not in the users list` - the logged-in user is not in `users:`.
+* `"users:" was found ...` or `"users:" is not a list ...` - `users:` is indented wrongly or isn't a
+  list of names or ids. The timeout stays off until this is fixed.
 * No `Active on` message - there is no `view_timeout:` at the top level of this dashboard's config, or
   it has `timeout: false`.
 
